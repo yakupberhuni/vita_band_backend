@@ -42,7 +42,9 @@ export const classifyFcmError = (error) => {
 export const toFcmMessage = ({ token, payload }) => ({
   token,
   notification: { title: payload.title, body: payload.body },
-  data: payload.data,
+  // FCM data payload values must be strings. Keep the provider-independent
+  // payload typed (notably is_test as boolean) and serialize only at the edge.
+  data: Object.fromEntries(Object.entries(payload.data || {}).map(([key, value]) => [key, String(value)])),
   android: {
     priority: payload.android.priority,
     ttl: 10 * 60 * 1000,

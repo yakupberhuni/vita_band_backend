@@ -1974,7 +1974,7 @@ const runTests = async () => {
       const android=calls.find(c=>c.token==='TEST-TOKEN-F-A').payload,ios=calls.find(c=>c.token==='TEST-TOKEN-F-I').payload;
       assert.equal(android.android.priority,'high');assert.equal(android.android.channel_id,'ulgen_sos_sound_vibrate','SOS ayrı kanal grubunu kullanır');assert.equal(android.android.visibility,'private');
       assert.equal(ios.ios.push_type,'alert');assert.equal(ios.ios.priority,10);assert.equal(ios.ios.category,'ULGEN_EVENT');assert.equal(ios.ios.sound,'default');
-      for(const c of calls){assert.ok(Object.values(c.payload.data).every(v=>typeof v==='string'));assert.equal(c.payload.data.event_id,event.id);assert.equal(c.payload.data.route,`/events/${event.id}`);}
+      for(const c of calls){assert.ok(Object.entries(c.payload.data).every(([key,v])=>key==='is_test'?typeof v==='boolean':typeof v==='string'));assert.equal(c.payload.data.event_id,event.id);assert.equal(c.payload.data.route,`/events/${event.id}`);}
       const list=(await api('/me/notifications',{token:F.token})).json.data.notifications;
       const view=list.find(n=>n.id===String(nf.id));assert.equal(view.navigation.route,`/events/${event.id}`);assert.equal(view.delivery.sent_count,2);assert.equal(view.delivery.attempt_count,2);
       assert.ok(!JSON.stringify(list).includes('TEST-TOKEN-F-'));
@@ -2014,7 +2014,7 @@ const runTests = async () => {
       assert.equal(testSos.is_test,true);const testRows=await notifications(testSos.id);
       assert.ok(testRows.length>0);assert.ok(testRows.every(n=>String(n.recipient_user_id)===U.id),'test olayı takipçiye gitmez');
       const testCh=await chanFrom(testRows.map(n=>n.id));assert.ok(testCh.length>0);
-      assert.ok(testCh.every(c=>c.token==='TEST-TOKEN-U' && c.payload.android.channel_id==='ulgen_sos_sound_vibrate'));
+      assert.ok(testCh.every(c=>c.token==='TEST-TOKEN-U' && c.payload.title.startsWith('TEST') && c.payload.android.priority==='normal' && c.payload.android.channel_id==='ulgen_warnings_silent_still' && c.payload.data.is_test===true));
       // Kuyrukta beklerken izin iptali: liste/read ve gönderim aynı anda kapsamı yeniden denetler.
       const followerFall=fallRows.find(n=>n.delivery_stage==='emergency' && String(n.recipient_user_id)===F.id);
       await api(`/access/${invite.id}`,{method:'DELETE',token:U.token});

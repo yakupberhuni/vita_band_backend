@@ -52,6 +52,7 @@ FCM mesajı Android için `notification` ve `data` alanlarını birlikte taşır
     "type": "sos",
     "severity": "critical",
     "delivery_stage": "emergency",
+    "is_test": false,
     "screen": "event_detail",
     "route": "/events/25"
   },
@@ -75,10 +76,14 @@ FCM mesajı Android için `notification` ve `data` alanlarını birlikte taşır
 | `type` | string | `sos`, `fall`, `critical` veya `warning` |
 | `severity` | string | `critical` veya `warning` |
 | `delivery_stage` | string | `countdown`, `emergency` veya `warning` |
+| `is_test` | boolean (FCM'de string) | Test olayıysa `true`; normal olayda `false` |
 | `screen` | string | Flutter'da açılacak ekran: `event_detail` |
 | `route` | string | Örn. `/events/25` |
 
 Mobil uygulama bildirime dokunulduğunda `screen`, `route`, `event_id` ve `profile_id` ile ilgili olay ekranını açmalıdır.
+`is_test` değeri Flutter tarafında boolean olarak yorumlanmalıdır. FCM taşıma katmanı bu değeri data payload içinde `"true"` veya `"false"` stringi olarak taşır. `is_test=true` bildirimleri gerçek acil durum alarmından ayrı gösterilmelidir.
+
+`is_test=true` olduğunda başlık `TEST` ile başlar, gövde bunun gerçek acil durum olmadığını belirtir, Android önceliği `normal` olur ve `channel_id` sabit olarak `ulgen_warnings_silent_still` seçilir. Bu kanal uygulama tarafından önceden sessiz/titreşimsiz olarak oluşturulmalıdır. Test payload'ında ses veya titreşim parametreleri gönderilmez; normal olayların kanal ve tercihleri değişmez.
 
 ## 4. Android kanal kimlikleri
 
@@ -108,7 +113,7 @@ ulgen_warnings_silent_still
 ```
 
 - `sound` / `silent` ve `vibrate` / `still` bölümleri alıcının bildirim tercihlerinden (`sound_enabled`, `vibration_enabled`) üretilir. Ayrı bir SOS tercihi yoktur; SOS da aynı ses/titreşim tercihlerini kullanır.
-- Test olayları (`is_test = true`, `safe_fall_test`) kanal grubunu değiştirmez; yalnızca olay sahibine gönderilir (§5).
+- Test olayları (`is_test = true`, `safe_fall_test`) yalnızca olay sahibine gönderilir (§5) ve `ulgen_warnings_silent_still` kanalını kullanır.
 - Mobil uygulama 12 kanalın tamamını aynı kimliklerle önceden oluşturmalıdır. Kanal oluşturulduktan sonra Android ses/titreşim özelliklerini değiştirmediği için kanal kimlikleri değiştirilmemelidir.
 - v1.16 öncesinde SOS bildirimleri `ulgen_alerts_*` kanallarını kullanıyordu. Payload'daki diğer alanlar değişmedi; yalnızca `channel_id` eşleşmesi güncellendi.
 

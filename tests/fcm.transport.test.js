@@ -31,6 +31,7 @@ const message = toFcmMessage({ token: 'test-token', payload });
 assert.equal(message.android.notification.channelId, 'ulgen_alerts_sound_vibrate');
 assert.equal(message.android.notification.tag, 'event_1');
 assert.equal(message.data.event_id, '1');
+assert.equal(message.data.is_test, undefined);
 
 const transport = createFcmTransport({
   messaging: { send: async () => 'projects/vita-band/messages/test-1' },
@@ -59,6 +60,11 @@ const combos = [
   [{ sound_enabled: false, vibration_enabled: false }, 'silent_still'],
 ];
 const reference = buildPushPayload(note('fall', 'critical'), combos[0][0]);
+assert.equal(reference.data.is_test, false);
+assert.equal(reference.android.priority, 'high');
+assert.equal(reference.android.sound_enabled, true);
+assert.equal(reference.android.vibration_enabled, true);
+assert.equal(buildPushPayload(note('fall', 'critical', { is_test: 1 }), combos[0][0]).data.is_test, true);
 for (const [prefs, suffix] of combos) {
   const sos = buildPushPayload(note('manual_sos', 'critical'), prefs);
   assert.equal(sos.android.channel_id, `ulgen_sos_${suffix}`, `SOS ${suffix}`);
@@ -76,8 +82,21 @@ for (const [prefs, suffix] of combos) {
 }
 // Geri sayım aşamasındaki kritik düşme de alerts kanalındadır.
 assert.equal(buildPushPayload(note('fall', 'critical', { delivery_stage: 'countdown' }), combos[0][0]).android.channel_id, 'ulgen_alerts_sound_vibrate');
-// Test olayı (is_test) kanalı değiştirmez; alıcı kısıtı notification.policy'de uygulanır.
-assert.equal(buildPushPayload(note('manual_sos', 'critical', { is_test: 1 }), combos[0][0]).android.channel_id, 'ulgen_sos_sound_vibrate');
+// Test olayı sabit sessiz uyarı kanalını kullanır; alıcı kısıtı notification.policy'de uygulanır.
+const testPayload = buildPushPayload(note('manual_sos', 'critical', { is_test: 1 }), combos[0][0]);
+assert.equal(testPayload.data.is_test, true);
+assert.equal(testPayload.title.startsWith('TEST'), true);
+assert.match(testPayload.body, /gerçek acil durum değildir/i);
+assert.equal(testPayload.android.priority, 'normal');
+assert.equal(testPayload.android.channel_id, 'ulgen_warnings_silent_still');
+assert.equal('sound_enabled' in testPayload.android, false);
+assert.equal('vibration_enabled' in testPayload.android, false);
+assert.equal('sound' in testPayload.ios, false);
+assert.equal('vibration_enabled' in testPayload.ios, false);
+const testMessage = toFcmMessage({ token: 't', payload: testPayload });
+assert.equal(testMessage.data.is_test, 'true');
+assert.equal(testMessage.android.notification.channelId, 'ulgen_warnings_silent_still');
+assert.equal('sound' in testMessage.android.notification, false);
 // SOS payload'ı, kanal dışında, aynı kimlikli kritik düşmeyle aynı alan kümesini taşır.
 const sosRef = buildPushPayload(note('manual_sos', 'critical'), combos[0][0]);
 assert.deepEqual(Object.keys(sosRef.data), Object.keys(reference.data));
